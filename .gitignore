@@ -1,0 +1,8 @@
+.venv/
+build/
+dist/
+__pycache__/
+.pytest_cache/
+installer/Output/
+*.recovery.json
+docs/
