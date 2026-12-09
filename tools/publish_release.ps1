@@ -26,6 +26,10 @@ $versionLine = Get-Content (Join-Path $root "timer_app\__init__.py") | Where-Obj
 $version = ([regex]::Match($versionLine, '"([^"]+)"')).Groups[1].Value
 $tag = "v$version"
 
+$ghFolder = Join-Path $env:ProgramFiles "GitHub CLI"
+if ((-not (Get-Command gh -ErrorAction SilentlyContinue)) -and (Test-Path (Join-Path $ghFolder "gh.exe"))) {
+    $env:PATH = "$ghFolder;$env:PATH"
+}
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     throw "The GitHub CLI ('gh') is not installed. Install it from https://cli.github.com/ and run 'gh auth login'."
 }
