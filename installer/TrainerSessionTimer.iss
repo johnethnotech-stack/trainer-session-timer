@@ -36,7 +36,6 @@ Source: "..\dist\TrainerSessionTimer\*"; DestDir: "{app}"; Flags: ignoreversion 
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\samples\Sample_Training_Schedule.xlsx"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "..\samples\Sample_Training_Schedule.docx"; DestDir: "{app}\samples"; Flags: ignoreversion
-Source: "..\samples\Sample_AI_Workshop_Schedule.xlsx"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "..\samples\Sample_Quick_Alarm_Test.xlsx"; DestDir: "{app}\samples"; Flags: ignoreversion
 Source: "..\samples\Blank_Tracking_Workbook.xlsx"; DestDir: "{app}\samples"; Flags: ignoreversion
 
