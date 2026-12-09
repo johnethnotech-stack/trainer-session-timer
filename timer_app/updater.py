@@ -17,7 +17,7 @@ import urllib.request
 from . import VERSION
 
 # GitHub repository that publishes releases, as "owner/name". Empty = updates are not set up yet.
-UPDATE_REPO = "OWNER/REPO"
+UPDATE_REPO = "johnethnotech-stack/trainer-session-timer"
 
 INSTALLER_PREFIX = "TrainerSessionTimer-Setup-"
 TIMEOUT_SECONDS = 20

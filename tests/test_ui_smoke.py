@@ -119,6 +119,6 @@ def test_subtopic_and_update_windows_build_and_work(app, tmp_path):
     from timer_app.ui import UpdateDialog
     dialog = UpdateDialog(app)
     app.root.update()
-    assert "not set up" in dialog.status.cget("text")  # no GitHub contact while the repository is unset
+    assert "You have version" in dialog.status.cget("text")  # no GitHub contact until the button is clicked
     dialog.destroy()
     assert app.close_project(ask=False)
