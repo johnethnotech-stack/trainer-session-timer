@@ -6,3 +6,6 @@ __pycache__/
 installer/Output/
 *.recovery.json
 docs/
+
+# Your training decks: keep them private, never commit them
+Sample PPT/

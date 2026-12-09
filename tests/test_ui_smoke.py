@@ -39,7 +39,7 @@ def test_full_day_through_the_windows(app, tmp_path):
     import make_samples
 
     schedule = str(tmp_path / "Sample_Training_Schedule.xlsx")
-    make_samples.make_excel(schedule)
+    make_samples.make_excel(schedule, make_samples.GENERAL)
     before = open(schedule, "rb").read()
 
     model = importer.model_from_import(importer.read_schedule(schedule), "Sample programme", schedule)
@@ -90,7 +90,7 @@ def test_full_day_through_the_windows(app, tmp_path):
 def test_subtopic_and_update_windows_build_and_work(app, tmp_path):
     import make_samples
     schedule = str(tmp_path / "Sample_Training_Schedule.xlsx")
-    make_samples.make_excel(schedule)
+    make_samples.make_excel(schedule, make_samples.GENERAL)
     model = importer.model_from_import(importer.read_schedule(schedule), "Checklist test", schedule)
     tracking = str(tmp_path / "Checklist.xlsx")
     workbook.create_blank(tracking)
@@ -104,17 +104,19 @@ def test_subtopic_and_update_windows_build_and_work(app, tmp_path):
     app.workspace.topic_tree.selection_set(topic)
     app.refresh_views()
     app.root.update()
-    assert len(app.workspace.subtopic_tree.get_children("")) == 2
+    total = len(engine.subtopics_of_topic(topic))
+    assert total >= 2
+    assert len(app.workspace.subtopic_tree.get_children("")) == total
     app.act(engine.start_session, day1)
     app.act(engine.select_topic, topic)  # what "Select for timer" does
     app.show_floating()
     app.floating.tick_next_subtopic()  # ticks the first unticked subtopic
     app.refresh_views()
-    assert [s["covered"] for s in engine.subtopics_of_topic(topic)] == [True, False]
+    assert sum(1 for s in engine.subtopics_of_topic(topic) if s["covered"]) == 1
     assert str(app.floating.btn_tick.cget("state")) == "normal"
     app.show_reports()
     app.reports.refresh()
-    assert "Checklist: 1 of 2 covered" in app.reports.daily_text.get("1.0", "end")
+    assert f"Checklist: 1 of {total} covered" in app.reports.daily_text.get("1.0", "end")
 
     from timer_app.ui import UpdateDialog
     dialog = UpdateDialog(app)
