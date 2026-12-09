@@ -6,10 +6,12 @@ import os
 import time
 import tkinter as tk
 from tkinter import ttk, messagebox
+from types import SimpleNamespace
 
 from . import APP_NAME
 from . import model as M
 from . import ui
+from .alarm import AlarmController
 from .engine import EngineError, TimerEngine
 from .registry import Registry, default_data_dir
 from .store import ProjectStore
@@ -19,15 +21,7 @@ from .workbook import WorkbookError
 HEARTBEAT_SECONDS = 15   # how often timing is saved while a session is open
 RETRY_SECONDS = 10       # how often a workbook that could not be saved is retried
 NOTICE_SECONDS = 20      # how long a notice (for example "Paused: computer was asleep") stays visible
-ALERT_BEFORE_END_SECONDS = 120  # one short sound when this much allocated time is left
-
-def play_short_alert() -> None:
-    """A single short system notification sound. Never blocks and never repeats."""
-    try:
-        import winsound
-        winsound.MessageBeep(winsound.MB_ICONASTERISK)
-    except Exception:
-        pass  # not on Windows, or no sound device: the on-screen notice still appears
+ALERT_BEFORE_END_SECONDS = 120  # the alarm starts when this much allocated time is left
 
 log = logging.getLogger("trainer_timer")
 
@@ -53,6 +47,7 @@ class App:
         self._last_heartbeat = 0.0
         self._last_retry = 0.0
         self._alerted: set = set()  # (topic_id, threshold) pairs already announced this session
+        self.alarm = None           # the ringing alarm, if any (controller and window)
         self.root.report_callback_exception = self._on_tk_error
         self.start = ui.StartWindow(self)
         self.start.refresh()
@@ -155,6 +150,7 @@ class App:
                     parent=self.root):
                 return False
         self._register()
+        self.stop_alarm()
         for window in (self.floating, self.reports, self.workspace):
             if window is not None:
                 try:
@@ -262,9 +258,30 @@ class App:
                 continue
             if remaining <= threshold:
                 self._alerted.add(key)
-                play_short_alert()
-                self.notify(f"{self.engine.topic(topic_id)['name']}: {label}.")
+                self._raise_alarm(f"{self.engine.topic(topic_id)['name']}: {label}.")
                 break
+
+    def _raise_alarm(self, message: str) -> None:
+        """Start the repeating alarm. It rings until the trainer presses Snooze or Stop."""
+        if self.alarm is not None:
+            return  # one alarm at a time; the next alert follows when this one is dealt with
+        controller = AlarmController(scheduler=self.root.after, cancel=self.root.after_cancel)
+        window = ui.AlarmWindow(self, message, controller)
+        controller.on_show = window.show
+        controller.on_hide = window.hide
+        self.alarm = SimpleNamespace(controller=controller, window=window)
+        self.notify(message)
+        controller.start()
+
+    def stop_alarm(self) -> None:
+        if self.alarm is None:
+            return
+        self.alarm.controller.stop()
+        try:
+            self.alarm.window.destroy()
+        except tk.TclError:
+            pass
+        self.alarm = None
 
     # ------------------------------------------------------------ the clock
     def _tick(self) -> None:

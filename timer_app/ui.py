@@ -1216,3 +1216,47 @@ class UpdateDialog(tk.Toplevel):
             return
         updater.start_installer(path)
         self.app.root.destroy()
+
+
+# ============================================================ time alarm
+class AlarmWindow(tk.Toplevel):
+    """Stays on top until the trainer presses Snooze (one minute) or Stop."""
+
+    def __init__(self, app, message: str, controller):
+        super().__init__(app.root)
+        self.app = app
+        self.controller = controller
+        self.title("Time alert")
+        self.attributes("-topmost", True)
+        self.resizable(False, False)
+        self.protocol("WM_DELETE_WINDOW", self._stop)
+        frame = ttk.Frame(self, padding=18)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text="TIME ALERT", font=("Segoe UI", 11, "bold"), foreground=DANGER).pack(anchor="w")
+        ttk.Label(frame, text=message, font=("Segoe UI", 13, "bold"), wraplength=460,
+                  justify="left").pack(anchor="w", pady=(6, 4))
+        ttk.Label(frame, text="The alarm keeps ringing until you press Snooze or Stop.",
+                  font=UI_FONT, foreground=GREY).pack(anchor="w")
+        buttons = ttk.Frame(frame)
+        buttons.pack(fill="x", pady=(14, 0))
+        ttk.Button(buttons, text="Snooze 1 minute", command=self._snooze).pack(side="left")
+        ttk.Button(buttons, text="Stop", command=self._stop).pack(side="right")
+        self.update_idletasks()
+        screen_w, screen_h = self.winfo_screenwidth(), self.winfo_screenheight()
+        width, height = self.winfo_reqwidth(), self.winfo_reqheight()
+        self.geometry(f"+{(screen_w - width) // 2}+{max(40, (screen_h - height) // 3)}")
+
+    def show(self) -> None:
+        self.deiconify()
+        self.attributes("-topmost", True)
+        self.lift()
+        self.bell()
+
+    def hide(self) -> None:
+        self.withdraw()
+
+    def _snooze(self) -> None:
+        self.controller.snooze()
+
+    def _stop(self) -> None:
+        self.app.stop_alarm()

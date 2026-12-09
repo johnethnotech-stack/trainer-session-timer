@@ -181,22 +181,21 @@ def test_reports_and_workbook_reconcile_after_a_full_run(project, clock):
     assert reports.daily_summary(fresh, day1)["topics"] == daily["topics"]
 
 
-def test_time_alert_sounds_once_before_the_end_and_once_at_zero(project, clock, monkeypatch):
+def test_time_alert_starts_once_before_the_end_and_once_at_zero(project, clock):
     engine, store, workbook, _ = project
     day_id, topics = ids(engine, "Day 1")
-    sounds = []
-    monkeypatch.setattr("timer_app.app.play_short_alert", lambda: sounds.append(1))
-    fake = SimpleNamespace(readonly=False, engine=engine, _alerted=set(),
-                           notify=lambda message: None, topic=engine.topic)
+    alarms = []
+    fake = SimpleNamespace(readonly=False, engine=engine, _alerted=set(), topic=engine.topic,
+                           _raise_alarm=lambda message: alarms.append(message))
     engine.start_session(day_id)
     engine.start_topic(topics[1])  # 30 minutes
     for _ in range(0, 28 * 60, 10):  # 28 minutes: 2 minutes left
         clock.advance(10)
         engine.tick()
         App._check_time_alerts(fake)
-    assert len(sounds) == 1
+    assert len(alarms) == 1 and "two minutes left" in alarms[0]
     for _ in range(0, 3 * 60, 10):  # past the end
         clock.advance(10)
         engine.tick()
         App._check_time_alerts(fake)
-    assert len(sounds) == 2  # one short sound at 2 minutes left, one when the time is up, no repeats
+    assert len(alarms) == 2 and "time is up" in alarms[1]  # no repeats: each alert starts once
